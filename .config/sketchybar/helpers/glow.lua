@@ -14,8 +14,9 @@ local colors = require("colors")
 --
 -- (glow.wrap(position, color, build_fn) does the same with a closure.)
 --
--- Returns { rings = {bracket...}, items = {every spacer and ring name} } so a
--- caller can recolour the rings (spaces do, on focus) or hide the whole group.
+-- Returns { rings = {bracket...}, spacers = {item...}, items = {every spacer
+-- and ring name} } so a caller can recolour the rings (spaces do, on focus),
+-- hide the whole group, or move it (media does, via the spacers).
 
 local glow = {}
 
@@ -63,9 +64,10 @@ function glow.close(g, members, color)
   local after = {}
   for i = 2, #g.layers do after[i] = spacer(g.position, g.opts.item_props) end
 
-  local result = { rings = {}, items = {}, strength = g.opts.strength }
-  for _, s in pairs(g.before) do table.insert(result.items, s.name) end
-  for _, s in pairs(after) do table.insert(result.items, s.name) end
+  local result = { rings = {}, items = {}, spacers = {}, strength = g.opts.strength }
+  for _, s in pairs(g.before) do table.insert(result.spacers, s) end
+  for _, s in pairs(after) do table.insert(result.spacers, s) end
+  for _, s in ipairs(result.spacers) do table.insert(result.items, s.name) end
 
   for i, layer in ipairs(g.layers) do
     local span = {}

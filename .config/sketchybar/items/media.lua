@@ -1,6 +1,7 @@
 local icons = require("icons")
 local colors = require("colors")
 local settings = require("settings")
+local glow = require("helpers.glow")
 
 -- Spotify: a compact cover in the bar, expanding to a mini-player popup.
 --
@@ -15,6 +16,13 @@ local settings = require("settings")
 -- rather than the 2D panel a native widget would use. The three text lines are
 -- stacked by giving their items zero width and offsetting the labels
 -- vertically, then reserving the space with a spacer.
+
+-- Placement: centred on an external monitor, where the middle of the bar is
+-- empty, and kept on the right whenever the built-in (notched) display is
+-- active, since the notch eats the centre there. In the centre the item grows
+-- into a "now playing" capsule: title/artist always shown and a live
+-- equaliser, inside a Spotify-green glow. Transport controls live in the
+-- drop-down card, opened by clicking anywhere on the item.
 
 local HELPER = "$CONFIG_DIR/helpers/spotify.sh"
 
@@ -34,6 +42,27 @@ local ART_BAR_PX = 44  -- 22pt in the bar
 local ART_POP_PX = 80  -- 40pt in the popup
 
 -- ─── bar item ──────────────────────────────────────────────────────────────
+
+local glow_group = glow.open("right", {
+  strength = "soft",
+  item_props = { drawing = false },
+})
+
+-- Spotify logo at the outer edge of the group (sketchybar-app-font glyph, the
+-- same font the workspace icons use)
+local media_logo = sbar.add("item", "media.logo", {
+  position = "right",
+  drawing = false,
+  padding_left = 6,
+  padding_right = 2,
+  icon = { drawing = false },
+  label = {
+    string = ":spotify:",
+    font = "sketchybar-app-font:Regular:16.0",
+    color = colors.spotify,
+    y_offset = -1,
+  },
+})
 
 local media_cover = sbar.add("item", "media.cover", {
   position = "right",
@@ -97,6 +126,33 @@ local media_title = sbar.add("item", "media.title", {
     y_offset = -5,
   },
 })
+
+-- ─── centre-only extras ───────────────────────────────────────────────────
+
+-- Fake spectrum: random levels pushed into a graph while playing. Spotify
+-- exposes no audio data over AppleScript, so it is decorative, not real.
+local media_eq = sbar.add("graph", "media.eq", 26, {
+  position = "right",
+  drawing = false,
+  padding_left = 8,
+  padding_right = 4,
+  width = 26,
+  graph = {
+    color = colors.spotify,
+    fill_color = colors.with_alpha(colors.spotify, 0.35),
+    line_width = 1.0,
+  },
+  background = { height = 18, color = colors.transparent, border_width = 0, drawing = true },
+  icon = { drawing = false },
+  label = { drawing = false },
+})
+
+-- Everything that sits in the bar, in layout order, plus the glow.
+local BAR_ITEMS = { media_logo, media_cover, media_artist, media_title }
+local EXTRAS = { media_eq }
+local media_glow = glow.close(glow_group, {
+  media_logo.name, media_cover.name, media_artist.name, media_title.name, media_eq.name,
+}, colors.spotify)
 
 -- ─── popup: cover ──────────────────────────────────────────────────────────
 
@@ -193,7 +249,9 @@ local pop_loop = button("media.pop.loop", icons.media.loop, "loop", colors.grey)
 -- ─── hover behaviour in the bar ────────────────────────────────────────────
 
 local interrupt = 0
+local centered = false
 local function animate_detail(detail)
+  if centered then detail = true end
   if (not detail) then interrupt = interrupt - 1 end
   if interrupt > 0 and (not detail) then return end
 
@@ -232,13 +290,19 @@ end
 
 -- ─── poll ──────────────────────────────────────────────────────────────────
 
+local is_playing = false
+
 local function hide()
+  is_playing = false
   if current_track == nil then return end
   current_track = nil
   current_art = nil
   media_cover:set({ drawing = false, popup = { drawing = false } })
+  media_logo:set({ drawing = false })
   media_artist:set({ drawing = false })
   media_title:set({ drawing = false })
+  for _, item in ipairs(EXTRAS) do item:set({ drawing = false }) end
+  for _, name in ipairs(media_glow.items) do sbar.set(name, { drawing = false }) end
 end
 
 local function render(f)
@@ -253,8 +317,12 @@ local function render(f)
       },
     },
   })
+  media_logo:set({ drawing = true })
   media_artist:set({ drawing = true, label = { string = f.artist or "" } })
   media_title:set({ drawing = true, label = { string = f.title or "" } })
+  for _, item in ipairs(EXTRAS) do item:set({ drawing = centered }) end
+  for _, name in ipairs(media_glow.items) do sbar.set(name, { drawing = true }) end
+  is_playing = playing
 
   pop_title:set({ label = { string = f.title or "" } })
   pop_album:set({ label = { string = f.album or "" } })
@@ -302,6 +370,45 @@ local function poll()
   end)
 end
 
+-- ─── placement ─────────────────────────────────────────────────────────────
+
+local function apply_layout(center)
+  centered = center
+  local position = center and "center" or "right"
+  for _, item in ipairs(BAR_ITEMS) do item:set({ position = position }) end
+  for _, item in ipairs(EXTRAS) do item:set({ position = position }) end
+  for _, spacer in ipairs(media_glow.spacers) do spacer:set({ position = position }) end
+  -- Centre: text always out. Right: collapsed until hover/track change.
+  media_artist:set({ label = { width = center and "dynamic" or 0 } })
+  media_title:set({ label = { width = center and "dynamic" or 0 } })
+  current_track = nil -- force a full re-render on the next poll
+  poll()
+end
+
+-- The built-in panel only shows up in system_profiler while it is active
+-- (lid open); in clamshell mode only the external monitor is listed.
+local function update_layout()
+  sbar.exec("system_profiler SPDisplaysDataType | grep -cE 'Built-in|Connection Type: Internal'", function(out)
+    local builtin_active = (tonumber(out) or 0) > 0
+    if (not builtin_active) ~= centered then apply_layout(not builtin_active) end
+  end)
+end
+
+-- Equaliser: ~8 random pushes a second while playing in the centre, idle
+-- otherwise (a slow check so it restarts when playback resumes).
+local function eq_tick()
+  if centered and is_playing then
+    media_eq:push({ 0.15 + math.random() * 0.85 })
+    sbar.delay(0.12, eq_tick)
+  else
+    sbar.delay(1, eq_tick)
+  end
+end
+eq_tick()
+
+media_cover:subscribe({ "display_change", "system_woke" }, update_layout)
+update_layout()
+
 media_cover:subscribe({ "routine", "forced", "system_woke" }, poll)
 
 media_cover:subscribe("mouse.entered", function(env)
@@ -321,9 +428,13 @@ local function set_popup(open)
   if open then poll() end
 end
 
-media_cover:subscribe("mouse.clicked", function(env)
+-- The whole capsule (cover, text, equaliser) opens the controls drop-down
+local function toggle_popup()
   set_popup(media_cover:query().popup.drawing == "off")
-end)
+end
+for _, item in ipairs({ media_logo, media_cover, media_artist, media_title, media_eq }) do
+  item:subscribe("mouse.clicked", toggle_popup)
+end
 
 media_title:subscribe("mouse.exited.global", function(env)
   set_popup(false)
