@@ -34,6 +34,9 @@ local cpu = sbar.add("graph", "widgets.cpu" , 42, {
 cpu:subscribe("cpu_update", function(env)
   -- Also available: env.user_load, env.sys_load
   local load = tonumber(env.total_load)
+  -- Guard against a bogus reading: a negative value pushed to the graph is
+  -- parsed by sketchybar as a command ("Unknown domain '-2130...'").
+  if not load or load < 0 or load > 100 then return end
   cpu:push({ load / 100. })
 
   local color = colors.blue

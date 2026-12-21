@@ -42,6 +42,11 @@ static inline void cpu_update(struct cpu* cpu) {
     uint32_t delta_idle = cpu->load.cpu_ticks[CPU_STATE_IDLE]
                           - cpu->prev_load.cpu_ticks[CPU_STATE_IDLE];
 
+    // No ticks elapsed since the last sample (it happens): 0/0 is NaN, which
+    // casts to a huge negative int, so keep the previous reading instead.
+    uint32_t delta_total = delta_system + delta_user + delta_idle;
+    if (delta_total == 0) return;
+
     cpu->user_load = (double)delta_user / (double)(delta_system
                                                      + delta_user
                                                      + delta_idle) * 100.0;
