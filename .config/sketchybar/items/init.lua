@@ -1,4 +1,3 @@
-require("items.backdrop")
 require("items.apple")
 require("items.menus")
 require("items.spaces")
@@ -6,3 +5,4 @@ require("items.front_app")
 require("items.calendar")
 require("items.widgets")
 require("items.media")
+require("items.backdrop") -- last: see the note in backdrop.lua

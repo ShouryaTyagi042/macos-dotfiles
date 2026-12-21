@@ -3,8 +3,9 @@ local glow = require("helpers.glow")
 local icons = require("icons")
 local settings = require("settings")
 
--- Padding item required because of bracket
-sbar.add("item", { width = 5 })
+-- Padding item required because of bracket. Named: it is the left anchor
+-- of the backdrop bracket (items/backdrop.lua).
+sbar.add("item", "edge.left", { width = 5 })
 
 local glow_group = glow.open("left")
 
