@@ -1,5 +1,6 @@
 local icons = require("icons")
 local colors = require("colors")
+local glow = require("helpers.glow")
 local settings = require("settings")
 
 -- Execute the event provider binary which provides the event "network_update"
@@ -7,6 +8,8 @@ local settings = require("settings")
 sbar.exec("killall network_load >/dev/null; $CONFIG_DIR/helpers/event_providers/network_load/bin/network_load en0 network_update 2.0")
 
 local popup_width = 250
+
+local glow_group = glow.open("right")
 
 local wifi_up = sbar.add("item", "widgets.wifi1", {
   position = "right",
@@ -69,6 +72,8 @@ local wifi_bracket = sbar.add("bracket", "widgets.wifi.bracket", {
   background = { color = colors.bg1 },
   popup = { align = "center", height = 30 }
 })
+
+glow.close(glow_group, { wifi.name, wifi_up.name, wifi_down.name }, colors.glow.wifi)
 
 local ssid = sbar.add("item", {
   position = "popup." .. wifi_bracket.name,

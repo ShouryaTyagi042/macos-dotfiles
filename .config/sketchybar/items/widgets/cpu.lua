@@ -1,10 +1,13 @@
 local icons = require("icons")
 local colors = require("colors")
+local glow = require("helpers.glow")
 local settings = require("settings")
 
 -- Execute the event provider binary which provides the event "cpu_update" for
 -- the cpu load data, which is fired every 2.0 seconds.
 sbar.exec("killall cpu_load >/dev/null; $CONFIG_DIR/helpers/event_providers/cpu_load/bin/cpu_load cpu_update 2.0")
+
+local glow_group = glow.open("right")
 
 local cpu = sbar.add("graph", "widgets.cpu" , 42, {
   position = "right",
@@ -66,6 +69,8 @@ sbar.add("bracket", "widgets.cpu.bracket", { cpu.name }, {
 })
 
 -- Background around the cpu item
+glow.close(glow_group, { cpu.name }, colors.glow.cpu)
+
 sbar.add("item", "widgets.cpu.padding", {
   position = "right",
   width = settings.group_paddings

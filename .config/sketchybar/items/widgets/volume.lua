@@ -1,8 +1,11 @@
 local colors = require("colors")
+local glow = require("helpers.glow")
 local icons = require("icons")
 local settings = require("settings")
 
 local popup_width = 250
+
+local glow_group = glow.open("right")
 
 local volume_percent = sbar.add("item", "widgets.volume1", {
   position = "right",
@@ -44,6 +47,8 @@ local volume_bracket = sbar.add("bracket", "widgets.volume.bracket", {
   background = { color = colors.bg1 },
   popup = { align = "center" }
 })
+
+glow.close(glow_group, { volume_icon.name, volume_percent.name }, colors.glow.volume)
 
 sbar.add("item", "widgets.volume.padding", {
   position = "right",

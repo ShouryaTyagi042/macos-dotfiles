@@ -3,10 +3,10 @@
 width=5.0
 
 # active border color
-active_color=0xff7aa2f7   # TokyoNight blue (change if needed)
+active_color=0xffbd93f9   # Dracula purple (= colors.blue in sketchybar/colors.lua)
 
 # inactive border color
-inactive_color=0xff3b4261 # TokyoNight border grey
+inactive_color=0xff44475a # Dracula current-line grey
 
 # disable borders for specific apps
 blacklist="Loom, CleanShot X"

@@ -1,6 +1,9 @@
 local icons = require("icons")
 local colors = require("colors")
+local glow = require("helpers.glow")
 local settings = require("settings")
+
+local glow_group = glow.open("right")
 
 local battery = sbar.add("item", "widgets.battery", {
   position = "right",
@@ -93,6 +96,8 @@ end)
 sbar.add("bracket", "widgets.battery.bracket", { battery.name }, {
   background = { color = colors.bg1 }
 })
+
+glow.close(glow_group, { battery.name }, colors.glow.battery)
 
 sbar.add("item", "widgets.battery.padding", {
   position = "right",

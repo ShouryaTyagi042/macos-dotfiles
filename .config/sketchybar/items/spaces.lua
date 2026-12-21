@@ -2,6 +2,7 @@ local colors = require("colors")
 local icons = require("icons")
 local settings = require("settings")
 local app_icons = require("helpers.app_icons")
+local glow = require("helpers.glow")
 
 -- AeroSpace, not yabai. ~/.aerospace.toml fires this on every workspace switch
 -- via exec-on-workspace-change; without registering it here nothing arrives.
@@ -15,8 +16,12 @@ local WORKSPACES = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "A", "O"
 
 local spaces = {}
 local brackets = {}
+local glows = {}
 
 for i, key in ipairs(WORKSPACES) do
+  -- Pink neon rings around the focused workspace only (see helpers/glow.lua)
+  local glow_group = glow.open("left", { item_props = { drawing = false } })
+
   -- Named "space.N" because menus.lua toggles the whole /space\..*/ group
   local space = sbar.add("item", "space." .. i, {
     drawing = false,
@@ -26,7 +31,7 @@ for i, key in ipairs(WORKSPACES) do
       padding_left = 12,
       padding_right = 8,
       color = colors.grey,
-      highlight_color = colors.blue,
+      highlight_color = colors.glow.space,
     },
     label = {
       padding_right = 16,
@@ -47,6 +52,7 @@ for i, key in ipairs(WORKSPACES) do
   })
 
   spaces[i] = space
+  glows[i] = glow.close(glow_group, { space.name }, colors.glow.space)
 
   -- Single-item bracket, so a focused workspace gets a double border
   brackets[i] = sbar.add("bracket", { space.name }, {
@@ -92,28 +98,36 @@ local function update_spaces(focused)
       local label_color = occupied and colors.grey or colors.with_alpha(colors.grey, 0.4)
       local border = colors.bg2
       if selected then
-        border = colors.blue
+        border = colors.glow.space
       elseif not occupied then
         border = colors.with_alpha(colors.bg2, 0.4)
       end
 
+      -- Visibility flips instantly; colours and borders fade between states
       spaces[i]:set({
         drawing = shown,
-        icon = { highlight = selected, color = icon_color },
-        label = {
-          highlight = selected,
-          color = label_color,
-          string = icon_lines[key] or " —",
-        },
-        background = {
-          color = occupied and colors.bg1 or colors.with_alpha(colors.bg1, 0.4),
-          border_color = border,
-        },
+        label = { string = icon_lines[key] or " —" },
       })
-      brackets[i]:set({
-        drawing = shown,
-        background = { border_color = border },
-      })
+      brackets[i]:set({ drawing = shown })
+      -- Spacers follow the workspace so its width never jumps; the rings
+      -- themselves only light up on the focused one.
+      for _, name in ipairs(glows[i].items) do
+        sbar.set(name, { drawing = shown })
+      end
+      for _, ring in ipairs(glows[i].rings) do
+        ring:set({ drawing = selected })
+      end
+      sbar.animate("tanh", 12, function()
+        spaces[i]:set({
+          icon = { highlight = selected, color = icon_color },
+          label = { highlight = selected, color = label_color },
+          background = {
+            color = occupied and colors.bg1 or colors.with_alpha(colors.bg1, 0.4),
+            border_color = border,
+          },
+        })
+        brackets[i]:set({ background = { border_color = border } })
+      end)
       sbar.set("space.padding." .. i, { drawing = shown })
     end
   end)

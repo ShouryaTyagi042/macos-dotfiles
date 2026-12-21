@@ -1,3 +1,4 @@
+require("items.backdrop")
 require("items.apple")
 require("items.menus")
 require("items.spaces")

@@ -1,8 +1,11 @@
 local settings = require("settings")
 local colors = require("colors")
+local glow = require("helpers.glow")
 
 -- Padding item required because of bracket
 sbar.add("item", { position = "right", width = settings.group_paddings })
+
+local glow_group = glow.open("right")
 
 local cal = sbar.add("item", {
   icon = {
@@ -32,14 +35,7 @@ local cal = sbar.add("item", {
   click_script = "open -a 'Calendar'"
 })
 
--- Double border for calendar using a single item bracket
-sbar.add("bracket", { cal.name }, {
-  background = {
-    color = colors.transparent,
-    height = 30,
-    border_color = colors.grey,
-  }
-})
+glow.close(glow_group, { cal.name }, colors.glow.calendar)
 
 -- Padding item required because of bracket
 sbar.add("item", { position = "right", width = settings.group_paddings })
