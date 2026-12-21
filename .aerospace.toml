@@ -28,7 +28,9 @@ after-startup-command = [
 exec-on-workspace-change = [
   '/bin/bash',
   '-c',
-  'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE FOCUSED_DISPLAY=$(aerospace list-monitors --focused | awk "{print $1}")',
+  # No FOCUSED_DISPLAY=$(aerospace list-monitors ...) here: nothing reads it, and
+  # each extra aerospace query lands on AeroSpace mid-switch and delays the bar.
+  'sketchybar --trigger aerospace_workspace_change FOCUSED_WORKSPACE=$AEROSPACE_FOCUSED_WORKSPACE',
 ]
 
 # Notify Sketchybar about focuse change

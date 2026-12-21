@@ -73,7 +73,17 @@ end
 
 -- One `aerospace list-windows` call feeds every workspace, rather than ten.
 -- Empty, unfocused workspaces stay hidden, so the bar only shows what exists.
+-- Every aerospace query is served by AeroSpace's main thread, so queries fired
+-- during a switch slow the switch itself. Only one list-windows runs at a
+-- time; a request arriving meanwhile is folded into one follow-up run.
+local busy, pending = false, nil
+
 local function update_spaces(focused)
+  if busy then
+    pending = focused
+    return
+  end
+  busy = true
   sbar.exec("aerospace list-windows --all --format '%{workspace}|%{app-name}'", function(windows)
     local icon_lines = {}
 
@@ -130,6 +140,13 @@ local function update_spaces(focused)
       end)
       sbar.set("space.padding." .. i, { drawing = shown })
     end
+
+    busy = false
+    if pending ~= nil then
+      local next_focus = pending
+      pending = nil
+      update_spaces(next_focus)
+    end
   end)
 end
 
@@ -141,13 +158,23 @@ end
 
 local space_observer = sbar.add("item", { drawing = false, updates = true })
 
+-- A workspace switch also fires front_app_switched; that refresh would repeat
+-- the same queries, so app switches within a second of a workspace change are
+-- skipped.
+local just_switched = 0
+
 space_observer:subscribe("aerospace_workspace_change", function(env)
+  just_switched = just_switched + 1
+  sbar.delay(1, function() just_switched = just_switched - 1 end)
   update_spaces(env.FOCUSED_WORKSPACE)
 end)
 
 -- Windows open, close and move between workspaces without the focused
 -- workspace changing, so the icon rows need refreshing on app switches too.
-space_observer:subscribe("front_app_switched", refresh)
+space_observer:subscribe("front_app_switched", function()
+  if just_switched > 0 then return end
+  refresh()
+end)
 space_observer:subscribe("system_woke", refresh)
 
 -- menus.lua reveals the whole /space\..*/ group on swap-back, which would also
