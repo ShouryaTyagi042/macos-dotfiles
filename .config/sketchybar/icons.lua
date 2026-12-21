@@ -7,6 +7,7 @@ local icons = {
     apple = "􀣺",
     gear = "􀍟",
     cpu = "􀫥",
+    headphones = "􀑈",
     clipboard = "􀉄",
 
     switch = {
@@ -56,6 +57,7 @@ local icons = {
     gear = "",
     cpu = "",
     clipboard = "Missing Icon",
+    headphones = "󰋋",
 
     switch = {
       on = "󱨥",
