@@ -13,7 +13,8 @@ after-login-command = []
 # 'after-startup-command' is run after 'after-login-command'
 # Available commands : https://nikitabobko.github.io/AeroSpace/commands
 after-startup-command = [
-  'exec-and-forget sketchybar >> $HOME/.sketchybar/service.log 2>&1',
+  # SketchyBar itself runs as a brew service (sh.brew.sketchybar); launching it
+  # here too started a second server that fought the first for the bar.
   # JankyBorders has a built-in detection of already running process,
   # so it won't be run twice on AeroSpace restart.
   # Launched with no arguments on purpose: inline flags override ~/.config/borders/bordersrc
@@ -82,6 +83,8 @@ outer.right = 3
 outer.top = [
   { monitor."MSI MD272QXP" = 40 },
   { monitor."Apple TV 4k" = 40 },
+  # Notched built-in: macOS already reserves the 32pt notch row, so 32 + 8 = flush under the 40px bar
+  { monitor."Built-in Retina Display" = 8 },
   45,
 ]
 
@@ -107,14 +110,14 @@ outer.top = [
 
 # You can uncomment this line to open up terminal with alt + enter shortcut
 # See: https://nikitabobko.github.io/AeroSpace/commands#exec-and-forget
-alt-enter = 'exec-and-forget open -a warp'
+alt-enter = 'exec-and-forget open -a "T3 Code (Beta)"'
 alt-s = 'exec-and-forget open -a slack'
 alt-m = 'exec-and-forget open -a spotify'
-alt-a = 'exec-and-forget open -a arc'
+alt-a = 'exec-and-forget open -a dia'
 alt-c = 'exec-and-forget open -a cursor'
 alt-n = 'exec-and-forget open -a notion'
 alt-p = 'exec-and-forget open -a postman'
-# alt-d = 'exec-and-forget open -a "pgadmin 4"'
+alt-d = 'exec-and-forget open -a "pgadmin 4"'
 alt-o = 'exec-and-forget open -a "mongodb compass"'
 
 
@@ -241,9 +244,9 @@ alt-shift-right = [
 if.app-name-regex-substring = '^wezterm-gui$'
 run = 'move-node-to-workspace 1'
 
-# Warp is what alt-enter actually launches
+# T3 Code is what alt-enter actually launches
 [[on-window-detected]]
-if.app-id = 'dev.warp.Warp-Stable'
+if.app-id = 'com.t3tools.t3code'
 run = 'move-node-to-workspace 1'
 
 [[on-window-detected]]
